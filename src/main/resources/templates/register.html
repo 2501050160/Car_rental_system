@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | LuxeRent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <style>
+        /* Register Page Specific Styles */
+        .register-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .register-wrapper {
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .register-card {
+            background: var(--surface-strong);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            padding: 48px;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-premium);
+            animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        .register-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .register-logo {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .register-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .register-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Register Tabs */
+        .register-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px;
+            border-radius: var(--border-radius-md);
+        }
+
+        .register-tab {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+        }
+
+        .register-tab.active {
+            background: var(--accent-primary);
+            color: #10141e;
+            box-shadow: 0 8px 16px rgba(255, 181, 71, 0.2);
+        }
+
+        .register-tab:hover:not(.active) {
+            color: var(--text-primary);
+            background: rgba(255, 181, 71, 0.1);
+        }
+
+        /* Form Styles */
+        .register-form {
+            display: none;
+        }
+
+        .register-form.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-row .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all var(--transition-smooth);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(255, 181, 71, 0.1);
+        }
+
+        .form-group.checkbox {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .form-checkbox {
+            width: 18px;
+            height: 18px;
+            margin-top: 3px;
+            cursor: pointer;
+            accent-color: var(--accent-primary);
+            flex-shrink: 0;
+        }
+
+        .form-checkbox-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+            line-height: 1.5;
+        }
+
+        .form-checkbox-label a {
+            color: var(--accent-primary);
+            transition: color var(--transition-smooth);
+            font-weight: 600;
+        }
+
+        .form-checkbox-label a:hover {
+            color: var(--accent-hover);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .btn-register {
+            width: 100%;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+            color: #10141e;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+            box-shadow: 0 8px 20px rgba(255, 181, 71, 0.25);
+        }
+
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(255, 181, 71, 0.35);
+        }
+
+        .btn-back {
+            width: 100%;
+            padding: 14px 24px;
+            background: transparent;
+            color: var(--accent-primary);
+            border: 2px solid var(--accent-primary);
+            border-radius: var(--border-radius-sm);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 181, 71, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Error Message */
+        .form-message {
+            padding: 12px 14px;
+            border-radius: var(--border-radius-sm);
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            animation: slideUp 0.5s ease-out forwards;
+        }
+
+        .form-message.error {
+            background: rgba(255, 123, 123, 0.15);
+            color: #ff9999;
+            border: 1px solid rgba(255, 123, 123, 0.3);
+        }
+
+        .form-message.success {
+            background: rgba(70, 211, 154, 0.15);
+            color: #7fffc0;
+            border: 1px solid rgba(70, 211, 154, 0.3);
+        }
+
+        .password-strength {
+            margin-top: 8px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .password-strength-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--danger);
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .password-strength-bar.weak {
+            width: 33%;
+            background: var(--danger);
+        }
+
+        .password-strength-bar.medium {
+            width: 66%;
+            background: var(--accent-primary);
+        }
+
+        .password-strength-bar.strong {
+            width: 100%;
+            background: var(--success);
+        }
+
+        /* Background Decorations */
+        .register-bg-decoration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .decoration-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .decoration-circle-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--accent-primary);
+            top: -100px;
+            right: -100px;
+        }
+
+        .decoration-circle-2 {
+            width: 300px;
+            height: 300px;
+            background: var(--accent-secondary);
+            bottom: -50px;
+            left: -50px;
+            animation-delay: 5s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(20px); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Footer */
+        .register-footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .register-footer a {
+            color: var(--accent-primary);
+            font-weight: 600;
+            transition: color var(--transition-smooth);
+        }
+
+        .register-footer a:hover {
+            color: var(--accent-hover);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .register-card {
+                padding: 32px 24px;
+            }
+
+            .register-title {
+                font-size: 24px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Decorations -->
+    <div class="register-bg-decoration">
+        <div class="decoration-circle decoration-circle-1"></div>
+        <div class="decoration-circle decoration-circle-2"></div>
+    </div>
+
+    <!-- Main Register Container -->
+    <div class="register-container">
+        <div class="register-wrapper">
+            <div class="register-card">
+                <!-- Header -->
+                <div class="register-header">
+                    <div class="register-logo">LUXE<span>RENT</span></div>
+                    <h1 class="register-title">Join Us</h1>
+                    <p class="register-subtitle">Create your LuxeRent account</p>
+                </div>
+
+                <!-- Tab Navigation -->
+                <div class="register-tabs">
+                    <button class="register-tab active" data-tab="user">
+                        <i class="fas fa-user"></i> Customer
+                    </button>
+                </div>
+
+                <!-- User Registration Form -->
+                <form class="register-form active" id="userForm" data-type="user">
+                    <div id="userMessage"></div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="userFirstName">First Name</label>
+                            <input 
+                                type="text" 
+                                id="userFirstName" 
+                                class="form-input" 
+                                placeholder="First name"
+                                required
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="userLastName">Last Name</label>
+                            <input 
+                                type="text" 
+                                id="userLastName" 
+                                class="form-input" 
+                                placeholder="Last name"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="userEmail">Email Address</label>
+                        <input 
+                            type="email" 
+                            id="userEmail" 
+                            class="form-input" 
+                            placeholder="Enter your email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="userPhone">Phone Number</label>
+                            <input 
+                                type="tel" 
+                                id="userPhone" 
+                                class="form-input" 
+                                placeholder="+91 XXXXX XXXXX"
+                            >
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="userCity">City</label>
+                            <input 
+                                type="text" 
+                                id="userCity" 
+                                class="form-input" 
+                                placeholder="Enter city"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="userPassword">Password</label>
+                        <input 
+                            type="password" 
+                            id="userPassword" 
+                            class="form-input password-input" 
+                            placeholder="Create a strong password"
+                            required
+                        >
+                        <div class="password-strength">
+                            <div class="password-strength-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="userConfirmPassword">Confirm Password</label>
+                        <input 
+                            type="password" 
+                            id="userConfirmPassword" 
+                            class="form-input" 
+                            placeholder="Confirm password"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group checkbox">
+                        <input 
+                            type="checkbox" 
+                            id="userTerms" 
+                            class="form-checkbox"
+                            required
+                        >
+                        <label class="form-checkbox-label" for="userTerms">
+                            I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+                        </label>
+                    </div>
+
+                    <div class="form-group checkbox">
+                        <input 
+                            type="checkbox" 
+                            id="userNewsletter" 
+                            class="form-checkbox"
+                        >
+                        <label class="form-checkbox-label" for="userNewsletter">
+                            Send me exclusive offers and updates
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-register">
+                            <i class="fas fa-user-plus"></i> Create Account
+                        </button>
+                        <button type="button" class="btn-back" onclick="window.location.href='/login'">
+                            <i class="fas fa-arrow-left"></i> Back to Login
+                        </button>
+                    </div>
+                </form>
+
+                <div class="register-footer">
+                    Already have an account? <a href="/login">Sign In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Switching
+        const tabs = document.querySelectorAll('.register-tab');
+        const forms = document.querySelectorAll('.register-form');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabType = this.getAttribute('data-tab');
+
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+
+                forms.forEach(form => form.classList.remove('active'));
+                document.getElementById(tabType + 'Form').classList.add('active');
+            });
+        });
+
+        // Password Strength Indicator
+        document.querySelectorAll('.password-input').forEach(input => {
+            input.addEventListener('input', function() {
+                const strength = calculatePasswordStrength(this.value);
+                const bar = this.nextElementSibling.querySelector('.password-strength-bar');
+                
+                bar.classList.remove('weak', 'medium', 'strong');
+                bar.classList.add(strength);
+            });
+        });
+
+        function calculatePasswordStrength(password) {
+            let strength = 0;
+            
+            if (password.length >= 8) strength++;
+            if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength++;
+            if (password.match(/[0-9]/)) strength++;
+            if (password.match(/[^a-zA-Z0-9]/)) strength++;
+
+            if (strength <= 1) return 'weak';
+            if (strength <= 2) return 'medium';
+            return 'strong';
+        }
+
+        // Form Submission
+        forms.forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formType = this.getAttribute('data-type');
+                handleRegistration(formType);
+            });
+        });
+
+        function handleRegistration(type) {
+            const form = document.getElementById(type + 'Form');
+            const messageDiv = document.getElementById(type + 'Message');
+            const button = form.querySelector('.btn-register');
+
+            // Validation
+            const passwordInput = form.querySelector('.password-input');
+            const confirmPassword = form.querySelector('input[type="password"]:last-of-type');
+
+            if (passwordInput.value !== confirmPassword.value) {
+                messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> Passwords do not match!</div>';
+                return;
+            }
+
+            if (passwordInput.value.length < 8) {
+                messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> Password must be at least 8 characters long!</div>';
+                return;
+            }
+
+            // Build request payload
+            const userData = {};
+            if (type === 'user') {
+                userData.email = document.getElementById('userEmail').value;
+                userData.password = passwordInput.value;
+                userData.firstName = document.getElementById('userFirstName').value;
+                userData.lastName = document.getElementById('userLastName').value;
+                userData.phone = document.getElementById('userPhone').value;
+                userData.city = document.getElementById('userCity').value;
+
+                if (!userData.email || !userData.firstName || !userData.lastName) {
+                    messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> Please fill in all required fields</div>';
+                    return;
+                }
+            } else {
+                messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> Admin registration will be enabled soon</div>';
+                return;
+            }
+
+            // Show loading state
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+
+            // API call to backend
+            fetch('/api/auth/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(userData)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Email already registered or invalid data');
+                }
+                return response.json();
+            })
+            .then(data => {
+                messageDiv.innerHTML = '<div class="form-message success"><i class="fas fa-check-circle"></i> Account created successfully! Redirecting to login...</div>';
+
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 2000);
+            })
+            .catch(error => {
+                messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> ' + error.message + '</div>';
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+            });
+        }
+    </script>
+</body>
+</html>

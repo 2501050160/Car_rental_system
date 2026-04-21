@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxeRent | Premium Car Rentals in India</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+<div class="system-clock-card" id="system-clock-card">
+    <span class="system-clock-label">System time</span>
+    <strong id="system-clock-time">--:--:--</strong>
+    <span id="system-clock-date">Loading...</span>
+</div>
+
+<nav class="navbar" id="navbar">
+    <div class="container navbar-container">
+        <a href="/" class="navbar-logo">LUXE<span>RENT</span></a>
+        <div class="navbar-links">
+            <a href="/" class="nav-link active">Fleet</a>
+            <a href="/history" class="nav-link">Reservations</a>
+            <a href="/login" class="nav-link" id="auth-link"><i class="fas fa-sign-in-alt"></i> Login</a>
+            <button type="button" class="btn-secondary btn-small hidden" id="logout-btn">Logout</button>
+            <a href="#fleet" class="btn-primary btn-small">Book Today</a>
+        </div>
+    </div>
+</nav>
+
+<main>
+    <section class="hero-section">
+        <div class="container hero-layout">
+            <div class="hero-copy animate-slide-up">
+                <p class="eyebrow">Premium rentals across India</p>
+                <h1 class="hero-title">Hourly reservations, stricter policies, and full admin control.</h1>
+                <p class="hero-subtitle">Book luxury cars for exact hours, starting from a minimum of 12 hours. Admins can add cars, update prices, and remove cars from the live fleet instantly.</p>
+                <div class="hero-actions">
+                    <a href="#fleet" class="btn-primary">Explore Fleet</a>
+                    <a href="/history" class="btn-secondary">View My Reservations</a>
+                </div>
+                <div class="hero-metrics">
+                    <div class="metric-card">
+                        <strong>12 hrs</strong>
+                        <span>Minimum booking window</span>
+                    </div>
+                    <div class="metric-card">
+                        <strong>12 hrs</strong>
+                        <span>Cancellation cutoff</span>
+                    </div>
+                    <div class="metric-card">
+                        <strong>Live</strong>
+                        <span>System time tracking</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-visual animate-fade-in">
+                <div class="hero-glow"></div>
+                <div class="hero-panel">
+                    <img src="/images/tesla.png" alt="Featured rental car" class="hero-car-image">
+                    <div class="hero-panel-content">
+                        <span class="hero-chip">Featured electric luxury</span>
+                        <h2>Tesla Model S Plaid</h2>
+                        <p>Precise hourly scheduling, premium comfort, and server-backed booking rules.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-panel container hidden" id="admin-panel">
+        <div class="admin-panel-header">
+            <div>
+                <p class="eyebrow">Admin controls</p>
+                <h2 class="section-title">Manage live fleet inventory</h2>
+                <p class="section-copy">Add new cars, update daily and hourly prices, or remove cars from the user-facing fleet.</p>
+            </div>
+            <button type="button" class="btn-primary" id="admin-add-car-btn">
+                <i class="fas fa-plus"></i> Add car
+            </button>
+        </div>
+        <div class="admin-grid" id="admin-grid"></div>
+    </section>
+
+    <section class="fleet-section container" id="fleet">
+        <div class="section-header animate-fade-in">
+            <p class="eyebrow">Curated collection</p>
+            <h2 class="section-title">Choose the drive that fits your occasion</h2>
+            <p class="section-copy">Every listing includes hourly and daily pricing, exact time selection, and a clear 12-hour cancellation policy.</p>
+        </div>
+
+        <div class="filters animate-fade-in">
+            <button class="filter-btn active" data-category="All">All</button>
+            <button class="filter-btn" data-category="Luxury">Luxury</button>
+            <button class="filter-btn" data-category="SUV">SUV</button>
+            <button class="filter-btn" data-category="Sports">Performance</button>
+        </div>
+
+        <div class="status-banner" id="inventory-status">
+            <i class="fas fa-database"></i>
+            <span>Connecting to live inventory...</span>
+        </div>
+
+        <div class="car-grid" id="car-grid">
+            <div class="empty-state">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading premium inventory...</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="booking-modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content animate-slide-up">
+        <button class="modal-close" type="button" onclick="closeBookingModal()" aria-label="Close booking form">&times;</button>
+
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">Reserve your car</p>
+                <h2 id="modal-car-name"></h2>
+            </div>
+            <div class="car-price">
+                <span class="label">Per hour</span>
+                <span class="amount" id="modal-car-price">&#8377;0</span>
+            </div>
+        </div>
+
+        <div id="login-required-msg" class="warning-banner hidden">
+            <i class="fas fa-shield-halved"></i>
+            <div>
+                <strong>Login required to continue</strong>
+                <p>Please <a href="/login" onclick="event.preventDefault(); redirectToLogin()">sign in</a> or <a href="/register" onclick="event.preventDefault(); redirectToRegister()">create an account</a> before booking.</p>
+            </div>
+        </div>
+
+        <form id="booking-form">
+            <input type="hidden" id="car-id">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="start-date"><i class="far fa-clock"></i> Pick-up date & time</label>
+                    <input type="datetime-local" id="start-date" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="booking-hours"><i class="fas fa-hourglass-half"></i> Rental hours</label>
+                    <input type="number" id="booking-hours" class="form-input" min="12" step="1" value="12" required>
+                </div>
+            </div>
+
+            <div class="summary-panel">
+                <div class="summary-row">
+                    <span>Return time</span>
+                    <span id="end-time-label">Select a start time</span>
+                </div>
+                <div class="summary-row">
+                    <span>Rental duration</span>
+                    <span id="total-hours">12 hours</span>
+                </div>
+                <div class="summary-row summary-total">
+                    <span>Total amount</span>
+                    <span id="total-price">&#8377;0</span>
+                </div>
+            </div>
+
+            <div class="warning-banner warning-panel">
+                <i class="fas fa-triangle-exclamation"></i>
+                <div>
+                    <strong>Booking and cancellation policy</strong>
+                    <p>You can choose exact hours, but every booking must be at least 12 hours. Cancellation is blocked in the last 12 hours before the booking starts.</p>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-primary full-width" id="submit-btn">
+                Confirm reservation <i class="fas fa-arrow-right"></i>
+            </button>
+        </form>
+
+        <div id="success-msg" class="success-message hidden">
+            <i class="far fa-circle-check"></i>
+            <h3>Reservation confirmed</h3>
+            <p>Your booking has been saved successfully. You can review it from the reservations page.</p>
+        </div>
+    </div>
+</div>
+
+<div id="admin-modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content animate-slide-up">
+        <button class="modal-close" type="button" onclick="closeAdminModal()" aria-label="Close admin form">&times;</button>
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">Admin inventory editor</p>
+                <h2 id="admin-modal-title">Add car</h2>
+            </div>
+        </div>
+
+        <form id="admin-form">
+            <input type="hidden" id="admin-car-id">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="admin-name">Car name</label>
+                    <input type="text" id="admin-name" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-category">Category</label>
+                    <select id="admin-category" class="form-input" required>
+                        <option value="Luxury">Luxury</option>
+                        <option value="SUV">SUV</option>
+                        <option value="Sports">Sports</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="admin-price-day">Price per day (INR)</label>
+                    <input type="number" id="admin-price-day" class="form-input" min="1" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-price-hour">Price per hour (INR)</label>
+                    <input type="number" id="admin-price-hour" class="form-input" min="1" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-seats">Seats</label>
+                    <input type="number" id="admin-seats" class="form-input" min="1" step="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-transmission">Transmission</label>
+                    <input type="text" id="admin-transmission" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-fuel">Fuel</label>
+                    <input type="text" id="admin-fuel" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-image">Image path</label>
+                    <input type="text" id="admin-image" class="form-input" placeholder="/images/audi.png" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="admin-description">Description</label>
+                <textarea id="admin-description" class="form-input admin-textarea" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="btn-primary full-width" id="admin-submit-btn">
+                Save car
+            </button>
+        </form>
+    </div>
+</div>
+
+<div id="popup-modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content popup-card popup-warning">
+        <div class="popup-icon"><i class="fas fa-triangle-exclamation"></i></div>
+        <h3 id="popup-title">Warning</h3>
+        <p id="popup-message">Please review the information and try again.</p>
+        <div class="popup-actions">
+            <button type="button" class="btn-secondary" id="popup-cancel">Close</button>
+            <button type="button" class="btn-primary" id="popup-confirm">Continue</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const currencyFormatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0
+    });
+    const dateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'medium'
+    });
+    const fallbackImages = {
+        "Tesla Model S Plaid": "/images/tesla.png",
+        "Porsche 911 Carrera": "/images/porsche.png",
+        "Range Rover SV": "/images/range_rover.png",
+        "Mercedes-Benz S-Class": "/images/mercedes.png",
+        "Lamborghini Urus": "/images/lamborghini.png",
+        "Audi RS e-tron GT": "/images/audi.png"
+    };
+
+    let allCars = [];
+    let adminCars = [];
+    let currentCar = null;
+    let isUserLoggedIn = false;
+    let isAdmin = false;
+    let popupConfirmHandler = null;
+    let serverTimeOffset = 0;
+    let clockTimer = null;
+
+    window.addEventListener('scroll', () => {
+        const nav = document.getElementById('navbar');
+        nav.classList.toggle('scrolled', window.scrollY > 30);
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await Promise.all([checkLoginStatus(), syncServerClock()]);
+        fetchCars();
+
+        document.querySelectorAll('.filter-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach((item) => item.classList.remove('active'));
+                btn.classList.add('active');
+                renderCars(btn.dataset.category);
+            });
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', logout);
+        document.getElementById('booking-form').addEventListener('submit', submitBooking);
+        document.getElementById('admin-form').addEventListener('submit', submitAdminForm);
+        document.getElementById('admin-add-car-btn').addEventListener('click', () => openAdminModal());
+        document.getElementById('start-date').addEventListener('change', updateBookingSummary);
+        document.getElementById('booking-hours').addEventListener('input', updateBookingSummary);
+        document.getElementById('popup-cancel').addEventListener('click', closePopup);
+        document.getElementById('popup-confirm').addEventListener('click', () => {
+            const handler = popupConfirmHandler;
+            closePopup();
+            if (handler) {
+                handler();
+            }
+        });
+
+        const minDateTime = getMinDateTimeLocal();
+        document.getElementById('start-date').min = minDateTime;
+    });
+
+    async function checkLoginStatus() {
+        try {
+            const response = await fetch('/api/auth/check');
+            const data = await response.json();
+            isUserLoggedIn = data.isLoggedIn;
+            isAdmin = data.userRole === 'ADMIN';
+            updateAuthUi(data);
+            return data;
+        } catch (error) {
+            return { isLoggedIn: false };
+        }
+    }
+
+    function updateAuthUi(data) {
+        const authLink = document.getElementById('auth-link');
+        const logoutBtn = document.getElementById('logout-btn');
+        const adminPanel = document.getElementById('admin-panel');
+
+        if (data.isLoggedIn) {
+            authLink.textContent = data.userName || 'Account';
+            authLink.href = '/history';
+            logoutBtn.classList.remove('hidden');
+        } else {
+            authLink.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
+            authLink.href = '/login';
+            logoutBtn.classList.add('hidden');
+        }
+
+        adminPanel.classList.toggle('hidden', !isAdmin);
+    }
+
+    async function syncServerClock() {
+        try {
+            const response = await fetch('/api/system/time');
+            const data = await response.json();
+            serverTimeOffset = new Date(data.currentTime).getTime() - Date.now();
+        } catch (error) {
+            serverTimeOffset = 0;
+        }
+
+        updateClock();
+        if (clockTimer) {
+            clearInterval(clockTimer);
+        }
+        clockTimer = setInterval(updateClock, 1000);
+    }
+
+    function updateClock() {
+        const now = new Date(Date.now() + serverTimeOffset);
+        document.getElementById('system-clock-time').textContent = now.toLocaleTimeString('en-IN');
+        document.getElementById('system-clock-date').textContent = now.toLocaleDateString('en-IN', {
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    }
+
+    async function fetchCars() {
+        const statusBanner = document.getElementById('inventory-status');
+
+        try {
+            const userResponse = await fetch('/api/cars');
+            if (!userResponse.ok) {
+                throw new Error('Inventory service unavailable');
+            }
+
+            allCars = (await userResponse.json()).map(normalizeCar);
+
+            if (isAdmin) {
+                const adminResponse = await fetch('/api/cars?includeInactive=true');
+                if (adminResponse.ok) {
+                    adminCars = (await adminResponse.json()).map(normalizeCar);
+                    renderAdminCars();
+                }
+            }
+
+            statusBanner.className = 'status-banner success';
+            statusBanner.innerHTML = '<i class="fas fa-circle-check"></i><span>Inventory synced successfully from the database.</span>';
+            renderCars(document.querySelector('.filter-btn.active')?.dataset.category || 'All');
+        } catch (error) {
+            statusBanner.className = 'status-banner error';
+            statusBanner.innerHTML = '<i class="fas fa-triangle-exclamation"></i><span>Could not reach the inventory API. Check the Spring Boot server and MySQL connection.</span>';
+            document.getElementById('car-grid').innerHTML = '<div class="empty-state error"><i class="fas fa-plug-circle-xmark"></i><p>Inventory is unavailable right now.</p></div>';
+        }
+    }
+
+    function normalizeCar(car) {
+        return {
+            ...car,
+            image: resolveImage(car),
+            pricePerDay: Number(car.pricePerDay || 0),
+            pricePerHour: Number(car.pricePerHour || 0),
+            active: car.active !== false
+        };
+    }
+
+    function resolveImage(car) {
+        if (car.image && car.image.startsWith('/images/')) {
+            return car.image;
+        }
+        return fallbackImages[car.name] || '/images/audi.png';
+    }
+
+    function renderCars(category) {
+        const grid = document.getElementById('car-grid');
+        const filtered = category === 'All'
+            ? allCars
+            : allCars.filter((car) => car.category === category);
+
+        if (!filtered.length) {
+            grid.innerHTML = '<div class="empty-state"><i class="fas fa-car-side"></i><p>No cars found for this category.</p></div>';
+            return;
+        }
+
+        grid.innerHTML = filtered.map((car) => `
+            <article class="car-card animate-fade-in">
+                <div class="car-image-container">
+                    <img src="${car.image}" alt="${car.name}" class="car-image" onerror="this.onerror=null;this.src='${resolveImage(car)}'">
+                    <div class="car-category-tag">${car.category}</div>
+                </div>
+                <div class="car-content">
+                    <div class="card-topline">
+                        <h3 class="car-title">${car.name}</h3>
+                        <span class="price-pill">${currencyFormatter.format(car.pricePerHour)}/hr</span>
+                    </div>
+                    <p class="car-desc">${car.description || 'Premium ride prepared for your next reservation.'}</p>
+                    <div class="car-specs">
+                        <span><i class="fas fa-user-group"></i>${car.seats} Seats</span>
+                        <span><i class="fas fa-gas-pump"></i>${car.fuel}</span>
+                        <span><i class="fas fa-gears"></i>${car.transmission}</span>
+                    </div>
+                </div>
+                <div class="car-footer">
+                    <div class="car-price">
+                        <span class="label">Prices</span>
+                        <span class="amount">${currencyFormatter.format(car.pricePerHour)}/hr</span>
+                        <span class="sub-amount">${currencyFormatter.format(car.pricePerDay)}/day</span>
+                    </div>
+                    <button class="btn-primary" type="button" onclick="openBookingModal(${car.id})">Reserve now</button>
+                </div>
+            </article>
+        `).join('');
+    }
+
+    function renderAdminCars() {
+        const adminGrid = document.getElementById('admin-grid');
+        if (!isAdmin) {
+            return;
+        }
+
+        if (!adminCars.length) {
+            adminGrid.innerHTML = '<div class="empty-state"><i class="fas fa-car-side"></i><p>No cars available in admin inventory.</p></div>';
+            return;
+        }
+
+        adminGrid.innerHTML = adminCars.map((car) => `
+            <article class="admin-card ${car.active ? '' : 'inactive'}">
+                <div>
+                    <div class="booking-topline">
+                        <h3>${car.name}</h3>
+                        <span class="status-badge ${car.active ? 'UPCOMING' : 'CANCELLED'}">${car.active ? 'ACTIVE' : 'REMOVED'}</span>
+                    </div>
+                    <p class="car-desc">${car.description || 'No description available.'}</p>
+                    <div class="booking-meta">
+                        <span>${car.category}</span>
+                        <span>${currencyFormatter.format(car.pricePerHour)}/hr</span>
+                        <span>${currencyFormatter.format(car.pricePerDay)}/day</span>
+                        <span>${car.seats} seats</span>
+                    </div>
+                </div>
+                <div class="admin-card-actions">
+                    <button type="button" class="btn-secondary" onclick="openAdminModal(${car.id})">Edit</button>
+                    <button type="button" class="btn-secondary btn-danger" onclick="confirmDeleteCar(${car.id})" ${car.active ? '' : 'disabled'}>Delete</button>
+                </div>
+            </article>
+        `).join('');
+    }
+
+    function openBookingModal(carId) {
+        currentCar = allCars.find((car) => car.id === carId);
+        if (!currentCar) {
+            return;
+        }
+
+        document.getElementById('modal-car-name').innerText = currentCar.name;
+        document.getElementById('modal-car-price').innerText = currencyFormatter.format(currentCar.pricePerHour);
+        document.getElementById('car-id').value = currentCar.id;
+        document.getElementById('start-date').value = '';
+        document.getElementById('booking-hours').value = '12';
+        document.getElementById('end-time-label').innerText = 'Select a start time';
+        document.getElementById('total-hours').innerText = '12 hours';
+        document.getElementById('total-price').innerText = currencyFormatter.format(12 * currentCar.pricePerHour);
+        document.getElementById('start-date').min = getMinDateTimeLocal();
+
+        const loginMsg = document.getElementById('login-required-msg');
+        const bookingForm = document.getElementById('booking-form');
+
+        if (!isUserLoggedIn) {
+            loginMsg.classList.remove('hidden');
+            bookingForm.classList.add('hidden');
+        } else {
+            loginMsg.classList.add('hidden');
+            bookingForm.classList.remove('hidden');
+        }
+
+        document.getElementById('success-msg').classList.add('hidden');
+        document.getElementById('booking-modal').style.display = 'flex';
+        document.getElementById('booking-modal').setAttribute('aria-hidden', 'false');
+    }
+
+    function closeBookingModal() {
+        document.getElementById('booking-modal').style.display = 'none';
+        document.getElementById('booking-modal').setAttribute('aria-hidden', 'true');
+        currentCar = null;
+    }
+
+    function updateBookingSummary() {
+        const startValue = document.getElementById('start-date').value;
+        const hours = Math.max(12, Number(document.getElementById('booking-hours').value || 12));
+        document.getElementById('booking-hours').value = hours;
+        document.getElementById('total-hours').innerText = `${hours} hour${hours === 1 ? '' : 's'}`;
+
+        if (!startValue || !currentCar) {
+            document.getElementById('end-time-label').innerText = 'Select a start time';
+            document.getElementById('total-price').innerText = currencyFormatter.format(0);
+            return;
+        }
+
+        const start = new Date(startValue);
+        const end = new Date(start.getTime() + hours * 60 * 60 * 1000);
+        document.getElementById('end-time-label').innerText = dateTimeFormatter.format(end);
+        document.getElementById('total-price').innerText = currencyFormatter.format(hours * currentCar.pricePerHour);
+    }
+
+    async function submitBooking(event) {
+        event.preventDefault();
+
+        if (!isUserLoggedIn) {
+            showPopup({
+                title: 'Login required',
+                message: 'Please sign in before making a booking.',
+                confirmText: 'Go to login',
+                onConfirm: redirectToLogin
+            });
+            return;
+        }
+
+        const start = document.getElementById('start-date').value;
+        const hours = Number(document.getElementById('booking-hours').value || 0);
+
+        if (!start) {
+            showPopup({
+                title: 'Pick-up time missing',
+                message: 'Please select a valid pick-up date and time.'
+            });
+            return;
+        }
+
+        if (hours < 12) {
+            showPopup({
+                title: 'Minimum rental not met',
+                message: 'Users can only book for 12 hours or more.'
+            });
+            return;
+        }
+
+        const startDate = new Date(start);
+        const endDate = new Date(startDate.getTime() + hours * 60 * 60 * 1000);
+        const payload = {
+            car: { id: currentCar.id },
+            startDate: toLocalDateTimePayload(startDate),
+            endDate: toLocalDateTimePayload(endDate)
+        };
+
+        const btn = document.getElementById('submit-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving reservation...';
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/api/bookings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(extractErrorMessage(message));
+            }
+
+            document.getElementById('booking-form').classList.add('hidden');
+            document.getElementById('success-msg').classList.remove('hidden');
+            setTimeout(() => {
+                closeBookingModal();
+                window.location.href = '/history';
+            }, 1600);
+        } catch (error) {
+            showPopup({
+                title: 'Booking failed',
+                message: error.message || 'Unable to save reservation right now.'
+            });
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    function openAdminModal(carId = null) {
+        const isEdit = carId !== null;
+        const car = isEdit ? adminCars.find((item) => item.id === carId) : null;
+
+        document.getElementById('admin-modal-title').textContent = isEdit ? 'Edit car' : 'Add car';
+        document.getElementById('admin-car-id').value = car?.id || '';
+        document.getElementById('admin-name').value = car?.name || '';
+        document.getElementById('admin-category').value = car?.category || 'Luxury';
+        document.getElementById('admin-price-day').value = car?.pricePerDay || '';
+        document.getElementById('admin-price-hour').value = car?.pricePerHour || '';
+        document.getElementById('admin-seats').value = car?.seats || '';
+        document.getElementById('admin-transmission').value = car?.transmission || 'Automatic';
+        document.getElementById('admin-fuel').value = car?.fuel || 'Petrol';
+        document.getElementById('admin-image').value = car?.image || '/images/audi.png';
+        document.getElementById('admin-description').value = car?.description || '';
+
+        document.getElementById('admin-modal').style.display = 'flex';
+        document.getElementById('admin-modal').setAttribute('aria-hidden', 'false');
+    }
+
+    function closeAdminModal() {
+        document.getElementById('admin-modal').style.display = 'none';
+        document.getElementById('admin-modal').setAttribute('aria-hidden', 'true');
+    }
+
+    async function submitAdminForm(event) {
+        event.preventDefault();
+
+        const carId = document.getElementById('admin-car-id').value;
+        const payload = {
+            name: document.getElementById('admin-name').value.trim(),
+            category: document.getElementById('admin-category').value,
+            pricePerDay: Number(document.getElementById('admin-price-day').value),
+            pricePerHour: Number(document.getElementById('admin-price-hour').value),
+            seats: Number(document.getElementById('admin-seats').value),
+            transmission: document.getElementById('admin-transmission').value.trim(),
+            fuel: document.getElementById('admin-fuel').value.trim(),
+            image: document.getElementById('admin-image').value.trim(),
+            description: document.getElementById('admin-description').value.trim()
+        };
+
+        const submitBtn = document.getElementById('admin-submit-btn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+        try {
+            const response = await fetch(carId ? `/api/cars/${carId}` : '/api/cars', {
+                method: carId ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(extractErrorMessage(message));
+            }
+
+            closeAdminModal();
+            await fetchCars();
+            showPopup({
+                title: 'Inventory updated',
+                message: carId ? 'The selected car was updated successfully.' : 'The new car was added successfully.',
+                confirmText: 'Close'
+            });
+        } catch (error) {
+            showPopup({
+                title: 'Admin update failed',
+                message: error.message || 'The inventory change could not be saved.'
+            });
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    }
+
+    function confirmDeleteCar(carId) {
+        showPopup({
+            title: 'Delete this car from the fleet?',
+            message: 'This removes the car from active listings for users, but keeps existing booking records safe.',
+            confirmText: 'Delete car',
+            onConfirm: () => deleteCar(carId)
+        });
+    }
+
+    async function deleteCar(carId) {
+        try {
+            const response = await fetch(`/api/cars/${carId}`, { method: 'DELETE' });
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(extractErrorMessage(message));
+            }
+
+            await fetchCars();
+            showPopup({
+                title: 'Car removed',
+                message: 'The car has been removed from the active fleet.',
+                confirmText: 'Close'
+            });
+        } catch (error) {
+            showPopup({
+                title: 'Delete failed',
+                message: error.message || 'This car could not be removed right now.'
+            });
+        }
+    }
+
+    function showPopup({ title, message, confirmText = 'OK', onConfirm = null }) {
+        popupConfirmHandler = onConfirm;
+        document.getElementById('popup-title').textContent = title;
+        document.getElementById('popup-message').textContent = message;
+        document.getElementById('popup-confirm').textContent = confirmText;
+        document.getElementById('popup-cancel').classList.toggle('hidden', !onConfirm);
+        document.getElementById('popup-modal').style.display = 'flex';
+        document.getElementById('popup-modal').setAttribute('aria-hidden', 'false');
+    }
+
+    function closePopup() {
+        popupConfirmHandler = null;
+        document.getElementById('popup-modal').style.display = 'none';
+        document.getElementById('popup-modal').setAttribute('aria-hidden', 'true');
+    }
+
+    function redirectToLogin() {
+        localStorage.setItem('redirectAfterLogin', window.location.href);
+        window.location.href = '/login';
+    }
+
+    function redirectToRegister() {
+        localStorage.setItem('redirectAfterLogin', window.location.href);
+        window.location.href = '/register';
+    }
+
+    async function logout() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login';
+    }
+
+    function getMinDateTimeLocal() {
+        const now = new Date(Date.now() + serverTimeOffset + 5 * 60 * 1000);
+        const pad = (value) => String(value).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function toLocalDateTimePayload(date) {
+        const pad = (value) => String(value).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    }
+
+    function extractErrorMessage(rawMessage) {
+        try {
+            const parsed = JSON.parse(rawMessage);
+            return parsed.message || parsed.error || rawMessage;
+        } catch (error) {
+            return rawMessage;
+        }
+    }
+</script>
+</body>
+</html>

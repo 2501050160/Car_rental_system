@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | LuxeRent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <style>
+        /* Login Page Specific Styles */
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 450px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .login-card {
+            background: var(--surface-strong);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            padding: 48px;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-premium);
+            animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .login-logo {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .login-logo span {
+            color: var(--accent-primary);
+        }
+
+        .login-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .login-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Tab Navigation */
+        .login-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px;
+            border-radius: var(--border-radius-md);
+        }
+
+        .login-tab {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+            position: relative;
+        }
+
+        .login-tab.active {
+            background: var(--accent-primary);
+            color: #10141e;
+            box-shadow: 0 8px 16px rgba(255, 181, 71, 0.2);
+        }
+
+        .login-tab:hover:not(.active) {
+            color: var(--text-primary);
+            background: rgba(255, 181, 71, 0.1);
+        }
+
+        /* Form Styles */
+        .login-form {
+            display: none;
+        }
+
+        .login-form.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all var(--transition-smooth);
+        }
+
+        .form-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-input:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(255, 181, 71, 0.1);
+        }
+
+        .form-input:focus-visible {
+            box-shadow: 0 0 0 3px rgba(255, 181, 71, 0.1);
+        }
+
+        .form-input::selection {
+            background: rgba(255, 181, 71, 0.3);
+        }
+
+        .form-group.checkbox {
+            display: flex;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .form-checkbox {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: var(--accent-primary);
+        }
+
+        .form-checkbox-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .form-checkbox-label a {
+            color: var(--accent-primary);
+            transition: color var(--transition-smooth);
+        }
+
+        .form-checkbox-label a:hover {
+            color: var(--accent-hover);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-hover));
+            color: #10141e;
+            border: none;
+            border-radius: var(--border-radius-sm);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+            box-shadow: 0 8px 20px rgba(255, 181, 71, 0.25);
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(255, 181, 71, 0.35);
+        }
+
+        .btn-login:active {
+            transform: translateY(0);
+        }
+
+        .btn-register {
+            width: 100%;
+            padding: 14px 24px;
+            background: transparent;
+            color: var(--accent-primary);
+            border: 2px solid var(--accent-primary);
+            border-radius: var(--border-radius-sm);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+        }
+
+        .btn-register:hover {
+            background: rgba(255, 181, 71, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 181, 71, 0.2);
+        }
+
+        /* Divider */
+        .form-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 28px 0;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .form-divider::before,
+        .form-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-color);
+        }
+
+        /* Social Login */
+        .social-login {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .social-btn {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            color: var(--text-primary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all var(--transition-smooth);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .social-btn:hover {
+            background: rgba(255, 181, 71, 0.1);
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        /* Footer Text */
+        .login-footer {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .login-footer a {
+            color: var(--accent-primary);
+            transition: color var(--transition-smooth);
+            font-weight: 600;
+        }
+
+        .login-footer a:hover {
+            color: var(--accent-hover);
+        }
+
+        /* Error & Success Messages */
+        .form-message {
+            padding: 12px 16px;
+            border-radius: var(--border-radius-sm);
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            animation: slideUp 0.5s ease-out forwards;
+        }
+
+        .form-message.error {
+            background: rgba(255, 123, 123, 0.15);
+            color: #ff9999;
+            border: 1px solid rgba(255, 123, 123, 0.3);
+        }
+
+        .form-message.success {
+            background: rgba(70, 211, 154, 0.15);
+            color: #7fffc0;
+            border: 1px solid rgba(70, 211, 154, 0.3);
+        }
+
+        /* Background Decorations */
+        .login-bg-decoration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .decoration-circle {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .decoration-circle-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--accent-primary);
+            top: -100px;
+            right: -100px;
+        }
+
+        .decoration-circle-2 {
+            width: 300px;
+            height: 300px;
+            background: var(--accent-secondary);
+            bottom: -50px;
+            left: -50px;
+            animation-delay: 5s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(20px); }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .login-card {
+                padding: 32px 24px;
+            }
+
+            .login-title {
+                font-size: 24px;
+            }
+
+            .social-login {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Decorations -->
+    <div class="login-bg-decoration">
+        <div class="decoration-circle decoration-circle-1"></div>
+        <div class="decoration-circle decoration-circle-2"></div>
+    </div>
+
+    <!-- Main Login Container -->
+    <div class="login-container">
+        <div class="login-wrapper">
+            <div class="login-card">
+                <!-- Header -->
+                <div class="login-header">
+                    <div class="login-logo">LUXE<span>RENT</span></div>
+                    <h1 class="login-title">Welcome Back</h1>
+                    <p class="login-subtitle">Login to access your luxury rentals</p>
+                </div>
+
+                <!-- Tab Navigation -->
+                <div class="login-tabs">
+                    <button class="login-tab active" data-tab="user">
+                        <i class="fas fa-user"></i> User
+                    </button>
+                    <button class="login-tab" data-tab="admin">
+                        <i class="fas fa-crown"></i> Admin
+                    </button>
+                </div>
+
+                <!-- User Login Form -->
+                <form class="login-form active" id="userForm" data-type="user">
+                    <div id="userMessage"></div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="userEmail">Email Address</label>
+                        <input 
+                            type="email" 
+                            id="userEmail" 
+                            class="form-input" 
+                            placeholder="Enter your email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="userPassword">Password</label>
+                        <input 
+                            type="password" 
+                            id="userPassword" 
+                            class="form-input" 
+                            placeholder="Enter your password"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group checkbox">
+                        <input 
+                            type="checkbox" 
+                            id="userRemember" 
+                            class="form-checkbox"
+                        >
+                        <label class="form-checkbox-label" for="userRemember">
+                            Remember me
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-login">
+                            <i class="fas fa-sign-in-alt"></i> Sign In
+                        </button>
+                        <button type="button" class="btn-register" id="userRegister">
+                            <i class="fas fa-user-plus"></i> Create Account
+                        </button>
+                    </div>
+
+                    <div class="form-divider">or continue with</div>
+
+                    <div class="social-login">
+                        <button type="button" class="social-btn">
+                            <i class="fab fa-google"></i> Google
+                        </button>
+                        <button type="button" class="social-btn">
+                            <i class="fab fa-facebook"></i> Facebook
+                        </button>
+                    </div>
+
+                    <div class="login-footer">
+                        <a href="#" class="forgot-password">Forgot your password?</a>
+                    </div>
+                </form>
+
+                <!-- Admin Login Form -->
+                <form class="login-form" id="adminForm" data-type="admin">
+                    <div id="adminMessage"></div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="adminEmail">Email Address</label>
+                        <input 
+                            type="email" 
+                            id="adminEmail" 
+                            class="form-input" 
+                            placeholder="Enter your admin email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="adminPassword">Password</label>
+                        <input 
+                            type="password" 
+                            id="adminPassword" 
+                            class="form-input" 
+                            placeholder="Enter your password"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group checkbox">
+                        <input 
+                            type="checkbox" 
+                            id="adminRemember" 
+                            class="form-checkbox"
+                        >
+                        <label class="form-checkbox-label" for="adminRemember">
+                            Remember me
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-login">
+                            <i class="fas fa-sign-in-alt"></i> Sign In
+                        </button>
+                    </div>
+
+                    <div class="form-divider">or continue with</div>
+
+                    <div class="social-login">
+                        <button type="button" class="social-btn">
+                            <i class="fab fa-google"></i> Google
+                        </button>
+                        <button type="button" class="social-btn">
+                            <i class="fab fa-microsoft"></i> Microsoft
+                        </button>
+                    </div>
+
+                    <div class="login-footer">
+                        <a href="#" class="forgot-password">Forgot your password?</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab Switching
+        const tabs = document.querySelectorAll('.login-tab');
+        const forms = document.querySelectorAll('.login-form');
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabType = this.getAttribute('data-tab');
+
+                // Update active tab
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+
+                // Update active form
+                forms.forEach(form => form.classList.remove('active'));
+                document.getElementById(tabType + 'Form').classList.add('active');
+            });
+        });
+
+        // Form Submission
+        forms.forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formType = this.getAttribute('data-type');
+                handleLogin(formType);
+            });
+        });
+
+        function handleLogin(type) {
+            const form = document.getElementById(type + 'Form');
+            const messageDiv = document.getElementById(type + 'Message');
+            const button = form.querySelector('.btn-login');
+
+            // Get form values
+            const credentials = {};
+            if (type === 'user') {
+                credentials.email = document.getElementById('userEmail').value;
+                credentials.password = document.getElementById('userPassword').value;
+
+                if (!credentials.email || !credentials.password) {
+                    messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> Please enter both email and password</div>';
+                    return;
+                }
+            } else if (type === 'admin') {
+                credentials.email = document.getElementById('adminEmail').value;
+                credentials.password = document.getElementById('adminPassword').value;
+
+                if (!credentials.email || !credentials.password) {
+                    messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> Please enter both email and password</div>';
+                    return;
+                }
+            }
+
+            // Show loading state
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+
+            // API call to backend
+            fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(credentials)
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Invalid email or password');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Show success message
+                messageDiv.innerHTML = '<div class="form-message success"><i class="fas fa-check-circle"></i> Login successful! Redirecting...</div>';
+
+                // Redirect after 2 seconds
+                setTimeout(() => {
+                    let redirectUrl = localStorage.getItem('redirectAfterLogin') || '/';
+                    localStorage.removeItem('redirectAfterLogin');
+                    window.location.href = redirectUrl;
+                }, 2000);
+            })
+            .catch(error => {
+                messageDiv.innerHTML = '<div class="form-message error"><i class="fas fa-exclamation-circle"></i> ' + error.message + '</div>';
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+            });
+        }
+
+        // Register Button Handlers
+        document.getElementById('userRegister').addEventListener('click', function() {
+            window.location.href = '/register?type=user';
+        });
+
+        // Forgot Password
+        document.querySelectorAll('.forgot-password').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                alert('Forgot password functionality - Coming soon!');
+            });
+        });
+
+        // Social Login
+        document.querySelectorAll('.social-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const provider = this.querySelector('i').className.includes('google') ? 'Google' : 
+                                 this.querySelector('i').className.includes('facebook') ? 'Facebook' :
+                                 'Microsoft';
+                alert(`Login with ${provider} - Coming soon!`);
+            });
+        });
+
+        // Add some interactivity to form inputs
+        document.querySelectorAll('.form-input').forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.style.transform = 'scale(1.02)';
+            });
+
+            input.addEventListener('blur', function() {
+                this.parentElement.style.transform = 'scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>

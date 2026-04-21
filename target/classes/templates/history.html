@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxeRent | Reservation History</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="history-body">
+<div class="system-clock-card">
+    <span class="system-clock-label">System time</span>
+    <strong id="system-clock-time">--:--:--</strong>
+    <span id="system-clock-date">Loading...</span>
+</div>
+
+<nav class="navbar scrolled" id="navbar">
+    <div class="container navbar-container">
+        <a href="/" class="navbar-logo">LUXE<span>RENT</span></a>
+        <div class="navbar-links">
+            <a href="/" class="nav-link">Fleet</a>
+            <a href="/history" class="nav-link active">Reservations</a>
+            <a href="/" class="btn-primary btn-small">New Booking</a>
+        </div>
+    </div>
+</nav>
+
+<main class="history-page container animate-slide-up">
+    <section class="section-header history-header">
+        <p class="eyebrow">Reservation history</p>
+        <h1 class="section-title">Track your own bookings with exact time windows</h1>
+        <p class="section-copy">Each user only sees their own reservation table. Cancellations are blocked during the final 12 hours before pickup.</p>
+    </section>
+
+    <div class="status-banner" id="booking-status">
+        <i class="fas fa-clock-rotate-left"></i>
+        <span>Loading reservation history...</span>
+    </div>
+
+    <section class="user-history-table">
+        <div class="table-header">
+            <h2>Your reservations</h2>
+            <span class="table-note">Private to the logged-in user</span>
+        </div>
+        <div id="bookings-list" class="booking-list">
+            <div class="empty-state">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading reservations...</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="popup-modal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-content popup-card popup-warning">
+        <div class="popup-icon"><i class="fas fa-triangle-exclamation"></i></div>
+        <h3 id="popup-title">Warning</h3>
+        <p id="popup-message">Please review the information and try again.</p>
+        <div class="popup-actions">
+            <button type="button" class="btn-secondary" id="popup-cancel">Close</button>
+            <button type="button" class="btn-primary" id="popup-confirm">Continue</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const currencyFormatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0
+    });
+    const dateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+    });
+    const fallbackImages = {
+        "Tesla Model S Plaid": "/images/tesla.png",
+        "Porsche 911 Carrera": "/images/porsche.png",
+        "Range Rover SV": "/images/range_rover.png",
+        "Mercedes-Benz S-Class": "/images/mercedes.png",
+        "Lamborghini Urus": "/images/lamborghini.png",
+        "Audi RS e-tron GT": "/images/audi.png"
+    };
+
+    let popupConfirmHandler = null;
+    let serverTimeOffset = 0;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        document.getElementById('popup-cancel').addEventListener('click', closePopup);
+        document.getElementById('popup-confirm').addEventListener('click', () => {
+            const handler = popupConfirmHandler;
+            closePopup();
+            if (handler) {
+                handler();
+            }
+        });
+
+        await syncServerClock();
+        fetchBookings();
+    });
+
+    async function syncServerClock() {
+        try {
+            const response = await fetch('/api/system/time');
+            const data = await response.json();
+            serverTimeOffset = new Date(data.currentTime).getTime() - Date.now();
+        } catch (error) {
+            serverTimeOffset = 0;
+        }
+
+        updateClock();
+        setInterval(updateClock, 1000);
+    }
+
+    function updateClock() {
+        const now = new Date(Date.now() + serverTimeOffset);
+        document.getElementById('system-clock-time').textContent = now.toLocaleTimeString('en-IN');
+        document.getElementById('system-clock-date').textContent = now.toLocaleDateString('en-IN', {
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+    }
+
+    async function fetchBookings() {
+        const statusBanner = document.getElementById('booking-status');
+
+        try {
+            const response = await fetch('/api/bookings');
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(extractErrorMessage(message));
+            }
+
+            const bookings = await response.json();
+            statusBanner.className = 'status-banner success';
+            statusBanner.innerHTML = `<i class="fas fa-circle-check"></i><span>${bookings.length} reservation${bookings.length === 1 ? '' : 's'} loaded for your account.</span>`;
+            renderBookings(bookings);
+        } catch (error) {
+            statusBanner.className = 'status-banner error';
+            statusBanner.innerHTML = `<i class="fas fa-triangle-exclamation"></i><span>${error.message || 'Unable to load reservation history.'}</span>`;
+            document.getElementById('bookings-list').innerHTML = '<div class="empty-state error"><i class="fas fa-plug-circle-xmark"></i><p>Unable to load reservation history.</p></div>';
+        }
+    }
+
+    function renderBookings(bookings) {
+        const list = document.getElementById('bookings-list');
+
+        if (!bookings.length) {
+            list.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-car-side"></i>
+                    <h2>No reservations yet</h2>
+                    <p>Your next premium drive is just a few clicks away.</p>
+                    <a href="/" class="btn-primary">Explore fleet</a>
+                </div>
+            `;
+            return;
+        }
+
+        list.innerHTML = bookings.map((booking) => {
+            const image = booking.car?.image && booking.car.image.startsWith('/images/')
+                ? booking.car.image
+                : (fallbackImages[booking.car?.name] || '/images/audi.png');
+
+            return `
+                <article class="booking-card animate-fade-in">
+                    <img src="${image}" alt="${booking.car.name}" class="booking-image" onerror="this.onerror=null;this.src='${image}'">
+                    <div class="booking-car-info">
+                        <div class="booking-topline">
+                            <h3>${booking.car.name}</h3>
+                            <span class="status-badge ${booking.status}">${booking.status}</span>
+                        </div>
+                        <p class="booking-dates">
+                            <i class="far fa-clock"></i> ${dateTimeFormatter.format(new Date(booking.startDate))}
+                            <span class="date-divider"></span>
+                            <i class="far fa-clock"></i> ${dateTimeFormatter.format(new Date(booking.endDate))}
+                        </p>
+                        <div class="booking-meta">
+                            <span>Booking #${String(booking.id).padStart(6, '0')}</span>
+                            <span>${booking.car.category}</span>
+                            <span>${booking.bookingHours} hours</span>
+                            <span>${booking.days} day span</span>
+                        </div>
+                    </div>
+                    <div class="booking-side">
+                        <div class="booking-price">${currencyFormatter.format(booking.totalPrice)}</div>
+                        <div class="booking-side-note">Total paid amount</div>
+                        ${booking.status === 'UPCOMING'
+                            ? `<button class="btn-secondary btn-danger" type="button" onclick="confirmCancellation(${booking.id})">Cancel booking</button>`
+                            : ''}
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+
+    function confirmCancellation(id) {
+        showPopup({
+            title: 'Cancel this reservation?',
+            message: 'Cancellation will only work if the booking starts more than 12 hours from now.',
+            confirmText: 'Cancel booking',
+            onConfirm: () => cancelBooking(id)
+        });
+    }
+
+    async function cancelBooking(id) {
+        try {
+            const response = await fetch(`/api/bookings/${id}/cancel`, { method: 'PUT' });
+            if (!response.ok) {
+                const message = await response.text();
+                throw new Error(extractErrorMessage(message));
+            }
+
+            await fetchBookings();
+            showPopup({
+                title: 'Reservation cancelled',
+                message: 'The booking was cancelled successfully.',
+                confirmText: 'Close'
+            });
+        } catch (error) {
+            showPopup({
+                title: 'Cancellation blocked',
+                message: error.message || 'This reservation can no longer be cancelled.'
+            });
+        }
+    }
+
+    function showPopup({ title, message, confirmText = 'OK', onConfirm = null }) {
+        popupConfirmHandler = onConfirm;
+        document.getElementById('popup-title').textContent = title;
+        document.getElementById('popup-message').textContent = message;
+        document.getElementById('popup-confirm').textContent = confirmText;
+        document.getElementById('popup-cancel').classList.toggle('hidden', !onConfirm);
+        document.getElementById('popup-modal').style.display = 'flex';
+        document.getElementById('popup-modal').setAttribute('aria-hidden', 'false');
+    }
+
+    function closePopup() {
+        popupConfirmHandler = null;
+        document.getElementById('popup-modal').style.display = 'none';
+        document.getElementById('popup-modal').setAttribute('aria-hidden', 'true');
+    }
+
+    function extractErrorMessage(rawMessage) {
+        try {
+            const parsed = JSON.parse(rawMessage);
+            return parsed.message || parsed.error || rawMessage;
+        } catch (error) {
+            return rawMessage;
+        }
+    }
+</script>
+</body>
+</html>

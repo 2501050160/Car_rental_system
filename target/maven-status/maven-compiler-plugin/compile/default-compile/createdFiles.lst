@@ -1,0 +1,10 @@
+com\rental\carrental\config\WebConfig.class
+com\rental\carrental\controller\BookingController.class
+com\rental\carrental\repository\BookingRepository.class
+com\rental\carrental\controller\CarController.class
+com\rental\carrental\model\Booking.class
+com\rental\carrental\repository\CarRepository.class
+com\rental\carrental\config\DataInitializer.class
+com\rental\carrental\model\Car.class
+com\rental\carrental\controller\ViewController.class
+com\rental\carrental\CarRentalApplication.class
